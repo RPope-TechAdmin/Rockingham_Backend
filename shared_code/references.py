@@ -10,7 +10,7 @@ TABLE_FIELD_MAP_ROCKINGHAM = {
     "Trade Waste": {
         "File", "Sample Date", "Sample Name", "pH Value", "Electrical Conductivity @ 25°C", "Suspended Solids (SS)", "Bicarbonate Alkalinity as CaCO3", "Carbonate Alkalinity as CaCO3", "Hydroxide Alkalinity as CaCO3", "Total Alkalinity as CaCO3", "Acidity as CaCO3", "Sulfate as SO4 - Turbidimetric", "Cadmium", "Chromium", "Copper", "Lead", "Lithium", "Nickel", "Zinc", "Ammonia as N", "Total Kjeldahl Nitrogen as N",
         "Total Phosphorus as P", "Chemical Oxygen Demand", "Biochemical Oxygen Demand", "C10 - C14 Fraction", "C10 - C36 Fraction (sum)", "C15 - C28 Fraction", "C29 - C36 Fraction", "C6 - C9 Fraction", "\u003EC10 - C16 Fraction", "\u003EC10 - C16 Fraction minus Naphthalene (F2)", "\u003EC10 - C40 Fraction (sum)", "\u003EC16 - C34 Fraction", "\u003EC34 - C40 Fraction", "C6 - C10 Fraction  minus BTEX (F1)",
-        "C6 - C10 Fraction", "Benzene", "Ethylbenzene", "meta- & para-Xylene", "Naphthalene", "ortho-Xylene", "Sum of BTEX", "Toluene", "Total Xylenes"
+        "C6 - C10 Fraction", "Benzene", "Ethylbenzene", "meta- & para-Xylene", "Naphthalene", "ortho-Xylene", "Sum of BTEX", "Toluene", "Total Xylenes", "Acidity to pH6", "Alkalinity to pH10"
     }
 }
 
