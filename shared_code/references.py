@@ -11,6 +11,12 @@ TABLE_FIELD_MAP_ROCKINGHAM = {
         "File", "Sample Date", "Sample Name", "pH Value", "Electrical Conductivity @ 25°C", "Suspended Solids (SS)", "Bicarbonate Alkalinity as CaCO3", "Carbonate Alkalinity as CaCO3", "Hydroxide Alkalinity as CaCO3", "Total Alkalinity as CaCO3", "Acidity as CaCO3", "Sulfate as SO4 - Turbidimetric", "Cadmium", "Chromium", "Copper", "Lead", "Lithium", "Nickel", "Zinc", "Ammonia as N", "Total Kjeldahl Nitrogen as N",
         "Total Phosphorus as P", "Chemical Oxygen Demand", "Biochemical Oxygen Demand", "C10 - C14 Fraction", "C10 - C36 Fraction (sum)", "C15 - C28 Fraction", "C29 - C36 Fraction", "C6 - C9 Fraction", "\u003EC10 - C16 Fraction", "\u003EC10 - C16 Fraction minus Naphthalene (F2)", "\u003EC10 - C40 Fraction (sum)", "\u003EC16 - C34 Fraction", "\u003EC34 - C40 Fraction", "C6 - C10 Fraction  minus BTEX (F1)",
         "C6 - C10 Fraction", "Benzene", "Ethylbenzene", "meta- & para-Xylene", "Naphthalene", "ortho-Xylene", "Sum of BTEX", "Toluene", "Total Xylenes", "Acidity to pH6", "Alkalinity to pH10"
+    },
+    "Landfill P-19/3 Acetic": {
+        "File","Sample Name","Sample Date","pH Value","Moisture Content","Leachable Aluminium","Leachable Arsenic","Leachable Barium","Leachable Beryllium","Leachable Boron","Leachable Cadmium","Leachable Cobalt","Leachable Copper","Leachable Lead","Leachable Manganese","Leachable Molybdenum","Leachable Nickel","Leachable Selenium","Leachable Silver","Leachable Vanadium","Leachable Zinc","Aluminium","Arsenic","Barium"
+        ,"Beryllium","Boron","Cobalt","Copper","Manganese","Molybdenum","Nickel","Silver","Vanadium","Zinc","Cadmium","Lead","Selenium","Leachable Mercury","Mercury","Hexavalent Chromium","Leachable Hexavalent Chromium","After HCl pH","Extraction Fluid pH ","Final pH","Initial pH","2-Bromonaphthalene","2-Fluorobiphenyl","Aliphatic > C35","Aliphatic C16-C35","Aromatic > C35","Aromatic C16-C35","Acenaphthene","Acenaphthylene"
+        ,"Anthracene","Benz(a)anthracene","Benzo(a)pyrene","Benzo(a)pyrene TEQ (half LOR)","Benzo(a)pyrene TEQ (LOR)","Benzo(a)pyrene TEQ (zero)","Benzo(b+j)fluoranthene","Benzo(g.h.i)perylene","Benzo(k)fluoranthene","Chrysene","Dibenz(a.h)anthracene","Fluoranthene","Fluorene","Indeno(1.2.3.cd)pyrene","Phenanthrene","Pyrene","Sum of polycyclic aromatic hydrocarbons","C10 - C14 Fraction","C10 - C36 Fraction (sum)","C15 - C28 Fraction"
+        ,"C29 - C36 Fraction","C6 - C9 Fraction",">C10 - C16 Fraction",">C10 - C16 Fraction minus Naphthalene (F2)",">C10 - C40 Fraction (sum)",">C16 - C34 Fraction",">C34 - C40 Fraction","C6 - C10 Fraction  minus BTEX (F1)","C6 - C10 Fraction","Benzene","Ethylbenzene","meta- & para-Xylene","Naphthalene","ortho-Xylene","Sum of BTEX","Toluene","Total Xylenes"
     }
 }
 
@@ -19,4 +25,110 @@ PROJECT_TABLE_ROUTES = {
     "SOIL/SOLID": "Landfill",
     "WATER/WATER": "Trade Waste",
     "WATER/WASTE WATER": "Trade Waste",
+}
+
+TCLP_UNIT_MAP = {
+    "Aluminium": {
+        "tclp_units": {"mg/L"},
+        "tclp_field": "Leachable Aluminium",
+        "standard_units": {"mg/kg"},
+        "standard_field": "Aluminium",
+    },
+    "Arsenic": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Arsenic",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Arsenic",
+        },
+    "Barium": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Barium",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Barium",
+        },
+    "Beryllium": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Beryllium",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Beryllium",
+        },
+    "Boron": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Boron",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Boron",
+        },
+    "Cadmium": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Cadmium",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Cadmium",
+        },
+    "Cobalt": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Cobalt",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Cobalt",
+        },
+    "Copper": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Copper",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Copper",
+        },
+    "Lead": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Lead",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Lead",
+        },
+    "Manganese": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Manganese",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Manganese",
+        },
+    "Molybdenum": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Molybdenum",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Molybdenum",
+        },
+    "Nickel": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Nickel",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Nickel",
+        },
+    "Selenium": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Selenium",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Selenium",
+        },
+    "Silver": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Silver",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Silver",
+        },
+    "Vanadium": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Vanadium",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Vanadium",
+        },
+    "Zinc": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Zinc",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Zinc",
+        },
+    "Mercury": {
+            "tclp_units": {"mg/L"},
+            "tclp_field": "Leachable Mercury",
+            "standard_units": {"mg/kg"},
+            "standard_field": "Mercury",
+        },
+
 }

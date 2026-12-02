@@ -44,7 +44,6 @@ def build_insert_sql(row: dict[str, Any]) -> str | None:
         f"({field_list}) VALUES ({value_list});"
     )
 
-
 def build_sql_statements(prepared_rows: list[dict[str, Any]]) -> list[str]:
     statements = []
 

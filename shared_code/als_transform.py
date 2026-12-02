@@ -1,12 +1,32 @@
 from datetime import datetime
 from typing import Any
 import logging
-from shared_code.references import PROJECT_TABLE_ROUTES, TABLE_FIELD_MAP_ROCKINGHAM
+from shared_code.references import PROJECT_TABLE_ROUTES, TABLE_FIELD_MAP_ROCKINGHAM, TCLP_UNIT_MAP
 
 
 def normalise_identifier(value: str | None) -> str:
     return str(value or "").strip().lower()
 
+def resolve_destination_field(
+    analyte: str,
+    units: str | None,
+    project_table: str,
+) -> str | None:
+    analyte = (analyte or "").strip()
+    units = (units or "").strip().casefold()
+
+    unit_config = TCLP_UNIT_MAP.get(analyte)
+
+    if not unit_config:
+        return analyte
+
+    if units in unit_config["tclp_units"]:
+        return unit_config["tclp_field"]
+
+    if units in unit_config["standard_units"]:
+        return unit_config["standard_field"]
+
+    return None
 
 def parse_als_date(value: str | None) -> str | None:
     if not value:
@@ -51,11 +71,35 @@ def build_sample_row(
 
     for test in tests:
         analyte = test.get("testName")
+        units = test.get("units")
         result = sanitise_result(test.get("resultText"))
 
-        if analyte in field_map and result not in (None, ""):
-            row[analyte] = result
+        if not analyte or result in (None, ""):
+            continue
 
+        destination_field = resolve_destination_field(
+            analyte=analyte,
+            units=units,
+            project_table=project_table,
+        )
+
+        if not destination_field:
+            logging.warning(
+                "No destination column for analyte=%r units=%r table=%r",
+                analyte,
+                units,
+                project_table,
+            )
+            continue
+
+        if destination_field in row:
+            row[destination_field] = result
+        else:
+            logging.warning(
+                "Destination column not defined for table=%r field=%r",
+                project_table,
+                destination_field,
+            )
     return row
 
 
