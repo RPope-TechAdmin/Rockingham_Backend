@@ -15,32 +15,65 @@ def normalise_identifier(value: str | None) -> str:
     return str(value or "").strip().casefold()
 
 
+_TCLP_LOOKUP = {
+    normalise_identifier(analyte): config
+    for analyte, config in TCLP_UNIT_MAP.items()
+}
+
+_FIELD_LOOKUP = {
+    table: {
+        normalise_identifier(field): field
+        for field in field_map
+    }
+    for table, field_map in TABLE_FIELD_MAP_ROCKINGHAM.items()
+}
+
 def resolve_destination_field(
     analyte: str,
-    units: str | None,
+    test_group_name: str | None,
+    project_table: str,
 ) -> str | None:
-    analyte = (analyte or "").strip()
-    units = (units or "").strip().casefold()
+    analyte_key = normalise_identifier(analyte)
+    group_key = normalise_identifier(test_group_name)
 
-    unit_config = TCLP_UNIT_MAP.get(analyte)
+    field_lookup = _FIELD_LOOKUP.get(project_table, {})
 
-    if not unit_config:
-        # Totals columns use the analyte name directly.
-        return analyte
+    group_config = _TCLP_LOOKUP.get(analyte_key)
 
-    if units in unit_config["tclp_units"]:
-        return unit_config["tclp_field"]
+    if not group_config:
+        return field_lookup.get(analyte_key)
 
-    if units in unit_config["standard_units"]:
-        return unit_config["standard_field"]
+    tclp_groups = {
+        normalise_identifier(group)
+        for group in group_config["tclp_groups"]
+    }
+    standard_groups = {
+        normalise_identifier(group)
+        for group in group_config["standard_groups"]
+    }
 
-    logger.warning(
-        "Unknown units for TCLP analyte=%r units=%r",
-        analyte,
-        units,
-    )
-    return None
+    if group_key in tclp_groups:
+        candidate = group_config["tclp_field"]
+    elif group_key in standard_groups:
+        candidate = group_config["standard_field"]
+    else:
+        logger.warning(
+            "Unmapped testGroupName: analyte=%r group=%r",
+            analyte,
+            test_group_name,
+        )
+        return None
 
+    resolved = field_lookup.get(normalise_identifier(candidate))
+
+    if not resolved:
+        logger.warning(
+            "Destination not in field map: table=%r candidate=%r",
+            project_table,
+            candidate,
+        )
+
+    return resolved
 
 def parse_als_date(value: str | None) -> str | None:
     if not value:
@@ -91,7 +124,7 @@ def build_sample_row(
 
     for test in tests:
         analyte = test.get("testName")
-        units = test.get("units")
+        test_group_name = test.get("testGroupName")
         result = sanitise_result(test.get("resultText"))
 
         if not analyte or result is None:
@@ -99,37 +132,29 @@ def build_sample_row(
 
         destination_field = resolve_destination_field(
             analyte=analyte,
-            units=units,
+            test_group_name=test_group_name,
+            project_table=project_table,
         )
 
         if not destination_field:
             logger.warning(
-                "No destination column: analyte=%r units=%r table=%r",
+                "No destination column: analyte=%r group=%r table=%r",
                 analyte,
-                units,
+                test_group_name,
                 project_table,
             )
             continue
 
         if destination_field not in row:
             logger.warning(
-                "Column not in field map: table=%r field=%r analyte=%r",
+                "Column not in field map: table=%r field=%r",
                 project_table,
                 destination_field,
-                analyte,
             )
             continue
 
-        if row[destination_field] is not None:
-            logger.warning(
-                "Duplicate result overwriting column=%r sample=%r",
-                destination_field,
-                sample.get("sampleNo"),
-            )
-
         row[destination_field] = result
-
-    return row
+        return row
 
 
 def transform_als_payload(
