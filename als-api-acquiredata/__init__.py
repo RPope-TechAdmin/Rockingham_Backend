@@ -14,7 +14,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     logging.info("Fetching and transforming ALS lab data.")
 
     try:
-        project_no = req.params.get("sample_type_name")
+        project_no = req.params.get("project_name")
         workorder_code = req.params.get("batch_no")
         from_days_ago = int(req.params.get("from_days_ago", 7))
 
@@ -30,7 +30,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
 
         prepared_rows = transform_als_payload(
             payload=als_payload,
-            sample_type_name=project_no,
+            project_no=project_no,
         )
 
         sql_statements = build_sql_statements(prepared_rows)

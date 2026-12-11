@@ -10,7 +10,6 @@ def normalise_identifier(value: str | None) -> str:
 def resolve_destination_field(
     analyte: str,
     units: str | None,
-    project_table: str,
 ) -> str | None:
     analyte = (analyte or "").strip()
     units = (units or "").strip().casefold()
@@ -68,7 +67,7 @@ def build_sample_row(
     row["Sample Location"] = sample.get("clientSiteName")
     row["Sample Name"] = sample.get("sampleNo")
     row["Sample Date"] = parse_als_date(sample.get("samplingDate"))
-    row["Project Name"]=sample.get("projectName")
+    row["Project Name"]=batch.get("projectName")
 
     for test in tests:
         analyte = test.get("testName")
@@ -110,9 +109,9 @@ def normalise_sample_type(value: str | None) -> str:
 
 def transform_als_payload(
     payload: dict[str, Any],
-    sample_type_name: str | None = None,
+    project_name: str | None = None,
 ) -> list[dict[str, Any]]:
-    requested_type = normalise_sample_type(sample_type_name)
+    requested_type = normalise_sample_type(project_name)
 
     table_routes = {
         normalise_sample_type(sample_type): table
@@ -121,7 +120,7 @@ def transform_als_payload(
 
     if requested_type and requested_type not in table_routes:
         raise ValueError(
-            f"No SQL table mapped for sample type: {sample_type_name}"
+            f"No SQL table mapped for sample type: {project_name}"
         )
 
     prepared_rows = []
@@ -129,7 +128,7 @@ def transform_als_payload(
     for batch in payload.get("batches", []) or []:
         for sample in batch.get("samples", []) or []:
             actual_type = normalise_sample_type(
-                sample.get("projectName")
+                batch.get("projectName")
             )
 
             # Apply the optional sample-type filter.
@@ -142,7 +141,7 @@ def transform_als_payload(
                 logging.warning(
                     "Skipping sample %s: unmapped projectName=%r",
                     sample.get("sampleNo"),
-                    sample.get("projectName"),
+                    batch.get("projectName"),
                 )
                 continue
 
