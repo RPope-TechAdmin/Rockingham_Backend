@@ -10,7 +10,6 @@ from shared_code.references import (
 
 logger = logging.getLogger(__name__)
 
-
 def normalise_identifier(value: str | None) -> str:
     return str(value or "").strip().casefold()
 
@@ -40,6 +39,7 @@ def resolve_destination_field(
 
     group_config = _TCLP_LOOKUP.get(analyte_key)
 
+    # Not a TCLP-sensitive analyte: use the analyte column directly.
     if not group_config:
         return field_lookup.get(analyte_key)
 
@@ -47,22 +47,22 @@ def resolve_destination_field(
         normalise_identifier(group)
         for group in group_config["tclp_groups"]
     }
-    standard_groups = {
-        normalise_identifier(group)
-        for group in group_config["standard_groups"]
-    }
 
     if group_key in tclp_groups:
         candidate = group_config["tclp_field"]
-    elif group_key in standard_groups:
-        candidate = group_config["standard_field"]
     else:
-        logger.warning(
-            "Unmapped testGroupName: analyte=%r group=%r",
-            analyte,
-            test_group_name,
-        )
-        return None
+        # Anything that is not an explicit TCLP group is treated as totals.
+        candidate = group_config["standard_field"]
+
+        if group_key not in {
+            normalise_identifier(group)
+            for group in group_config["standard_groups"]
+        }:
+            logger.warning(
+                "Unrecognised group treated as totals: analyte=%r group=%r",
+                analyte,
+                test_group_name,
+            )
 
     resolved = field_lookup.get(normalise_identifier(candidate))
 
@@ -114,6 +114,8 @@ def build_sample_row(
     if not field_map:
         return None
 
+    sample_group = sample.get("testGroupName")
+
     row = {field: None for field in field_map}
 
     row["File"] = batch_no
@@ -124,7 +126,7 @@ def build_sample_row(
 
     for test in tests:
         analyte = test.get("testName")
-        test_group_name = test.get("testGroupName")
+        test_group_name = test.get("testGroupName") or sample_group
         result = sanitise_result(test.get("resultText"))
 
         if not analyte or result is None:
@@ -154,8 +156,8 @@ def build_sample_row(
             continue
 
         row[destination_field] = result
-        return row
 
+    return row
 
 def transform_als_payload(
     payload: dict[str, Any],
