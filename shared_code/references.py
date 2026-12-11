@@ -21,7 +21,7 @@ TABLE_FIELD_MAP_ROCKINGHAM = {
 }
 
 PROJECT_TABLE_ROUTES = {
-    "Rockingham Landfill": "Landfill",
+    "Rockingham Landfill": "Landfill P-19/3 Acetic",
     "Rockingham Trade Waste": "Trade Waste",
 }
 
