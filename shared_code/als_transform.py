@@ -6,7 +6,6 @@ from shared_code.references import (
     PROJECT_TABLE_ROUTES,
     TABLE_FIELD_MAP_ROCKINGHAM,
     TCLP_UNIT_MAP,
-    ANALYTE_FIELD_MAP,
 )
 
 logger = logging.getLogger(__name__)
@@ -25,21 +24,22 @@ def resolve_destination_field(
 
     unit_config = TCLP_UNIT_MAP.get(analyte)
 
-    if unit_config:
-        if units in unit_config["tclp_units"]:
-            return unit_config["tclp_field"]
+    if not unit_config:
+        # Totals columns use the analyte name directly.
+        return analyte
 
-        if units in unit_config["standard_units"]:
-            return unit_config["standard_field"]
+    if units in unit_config["tclp_units"]:
+        return unit_config["tclp_field"]
 
-        logger.warning(
-            "Unknown units for TCLP analyte=%r units=%r",
-            analyte,
-            units,
-        )
-        return None
+    if units in unit_config["standard_units"]:
+        return unit_config["standard_field"]
 
-    return ANALYTE_FIELD_MAP.get(analyte)
+    logger.warning(
+        "Unknown units for TCLP analyte=%r units=%r",
+        analyte,
+        units,
+    )
+    return None
 
 
 def parse_als_date(value: str | None) -> str | None:
