@@ -1,11 +1,20 @@
 from datetime import datetime
 from typing import Any
 import logging
-from shared_code.references import PROJECT_TABLE_ROUTES, TABLE_FIELD_MAP_ROCKINGHAM, TCLP_UNIT_MAP
+
+from shared_code.references import (
+    PROJECT_TABLE_ROUTES,
+    TABLE_FIELD_MAP_ROCKINGHAM,
+    TCLP_UNIT_MAP,
+    ANALYTE_FIELD_MAP,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def normalise_identifier(value: str | None) -> str:
-    return str(value or "").strip().lower()
+    return str(value or "").strip().casefold()
+
 
 def resolve_destination_field(
     analyte: str,
@@ -16,24 +25,32 @@ def resolve_destination_field(
 
     unit_config = TCLP_UNIT_MAP.get(analyte)
 
-    if not unit_config:
-        return analyte
+    if unit_config:
+        if units in unit_config["tclp_units"]:
+            return unit_config["tclp_field"]
 
-    if units in unit_config["tclp_units"]:
-        return unit_config["tclp_field"]
+        if units in unit_config["standard_units"]:
+            return unit_config["standard_field"]
 
-    if units in unit_config["standard_units"]:
-        return unit_config["standard_field"]
+        logger.warning(
+            "Unknown units for TCLP analyte=%r units=%r",
+            analyte,
+            units,
+        )
+        return None
 
-    return None
+    return ANALYTE_FIELD_MAP.get(analyte)
+
 
 def parse_als_date(value: str | None) -> str | None:
     if not value:
         return None
 
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).strftime("%Y-%m-%d")
-    except ValueError:
+        return datetime.fromisoformat(
+            value.replace("Z", "+00:00")
+        ).strftime("%Y-%m-%d")
+    except (ValueError, TypeError):
         return value
 
 
@@ -42,19 +59,22 @@ def sanitise_result(value: str | None) -> str | None:
         return None
 
     result = str(value).strip()
-    lowered = result.lower()
 
-    if any(symbol in lowered for symbol in ("<", "≤", ">", "≥", "~")):
+    if not result:
+        return None
+
+    if any(symbol in result for symbol in ("<", "≤", ">", "≥", "~")):
         return None
 
     return result
 
 
 def build_sample_row(
-    batch: dict[str, Any],
     sample: dict[str, Any],
     tests: list[dict[str, Any]],
     project_table: str,
+    project_name: str | None,
+    batch_no: str | None,
 ) -> dict[str, Any] | None:
     field_map = TABLE_FIELD_MAP_ROCKINGHAM.get(project_table)
 
@@ -63,101 +83,110 @@ def build_sample_row(
 
     row = {field: None for field in field_map}
 
-    row["File"] = batch.get("batchNo")
+    row["File"] = batch_no
     row["Sample Location"] = sample.get("clientSiteName")
     row["Sample Name"] = sample.get("sampleNo")
     row["Sample Date"] = parse_als_date(sample.get("samplingDate"))
-    row["Project Name"]=batch.get("projectName")
+    row["Project Name"] = project_name
 
     for test in tests:
         analyte = test.get("testName")
         units = test.get("units")
         result = sanitise_result(test.get("resultText"))
 
-        if not analyte or result in (None, ""):
+        if not analyte or result is None:
             continue
 
         destination_field = resolve_destination_field(
             analyte=analyte,
             units=units,
-            project_table=project_table,
         )
 
         if not destination_field:
-            logging.warning(
-                "No destination column for analyte=%r units=%r table=%r",
+            logger.warning(
+                "No destination column: analyte=%r units=%r table=%r",
                 analyte,
                 units,
                 project_table,
             )
             continue
 
-        if destination_field in row:
-            row[destination_field] = result
-        else:
-            logging.warning(
-                "Destination column not defined for table=%r field=%r",
+        if destination_field not in row:
+            logger.warning(
+                "Column not in field map: table=%r field=%r analyte=%r",
                 project_table,
                 destination_field,
+                analyte,
             )
+            continue
+
+        if row[destination_field] is not None:
+            logger.warning(
+                "Duplicate result overwriting column=%r sample=%r",
+                destination_field,
+                sample.get("sampleNo"),
+            )
+
+        row[destination_field] = result
+
     return row
-
-
-def normalise_sample_type(value: str | None) -> str:
-    return (value or "").strip().casefold()
 
 
 def transform_als_payload(
     payload: dict[str, Any],
     project_name: str | None = None,
 ) -> list[dict[str, Any]]:
-    requested_type = normalise_sample_type(project_name)
+    requested_project = normalise_identifier(project_name)
 
     table_routes = {
-        normalise_sample_type(sample_type): table
-        for sample_type, table in PROJECT_TABLE_ROUTES.items()
+        normalise_identifier(name): table
+        for name, table in PROJECT_TABLE_ROUTES.items()
     }
 
-    if requested_type and requested_type not in table_routes:
+    if requested_project and requested_project not in table_routes:
         raise ValueError(
-            f"No SQL table mapped for sample type: {project_name}"
+            f"No SQL table mapped for projectName: {project_name}"
         )
 
     prepared_rows = []
 
     for batch in payload.get("batches", []) or []:
-        for sample in batch.get("samples", []) or []:
-            actual_type = normalise_sample_type(
-                batch.get("projectName")
-            )
+        batch_no = batch.get("batchNo")
+        batch_project = batch.get("projectName")
 
-            # Apply the optional sample-type filter.
-            if requested_type and actual_type != requested_type:
+        for sample in batch.get("samples", []) or []:
+            sample_no = sample.get("sampleNo")
+
+            if not sample_no:
+                logger.warning("Skipping sample without sampleNo.")
                 continue
 
-            project_table = table_routes.get(actual_type)
+            # Prefer sample-level projectName, fall back to batch-level.
+            resolved_project = sample.get("projectName") or batch_project
+            actual_project = normalise_identifier(resolved_project)
+
+            if requested_project and actual_project != requested_project:
+                continue
+
+            project_table = table_routes.get(actual_project)
 
             if not project_table:
-                logging.warning(
+                logger.warning(
                     "Skipping sample %s: unmapped projectName=%r",
-                    sample.get("sampleNo"),
-                    batch.get("projectName"),
+                    sample_no,
+                    resolved_project,
                 )
                 continue
 
-            if not sample.get("sampleNo"):
-                logging.warning("Skipping sample without sampleNo.")
-                continue
-
             row = build_sample_row(
-                batch=batch,
                 sample=sample,
                 tests=sample.get("tests", []) or [],
                 project_table=project_table,
+                project_name=resolved_project,
+                batch_no=batch_no,
             )
 
             if row is not None:
-                # Retain this key because the existing SQL writer uses it.
                 row["_project_table"] = project_table
                 prepared_rows.append(row)
 
