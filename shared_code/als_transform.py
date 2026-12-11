@@ -68,6 +68,7 @@ def build_sample_row(
     row["Sample Location"] = sample.get("clientSiteName")
     row["Sample Name"] = sample.get("sampleNo")
     row["Sample Date"] = parse_als_date(sample.get("samplingDate"))
+    row["Project Name"]=sample.get("projectName")
 
     for test in tests:
         analyte = test.get("testName")
@@ -128,7 +129,7 @@ def transform_als_payload(
     for batch in payload.get("batches", []) or []:
         for sample in batch.get("samples", []) or []:
             actual_type = normalise_sample_type(
-                sample.get("sampleTypeName")
+                sample.get("projectName")
             )
 
             # Apply the optional sample-type filter.
@@ -139,9 +140,9 @@ def transform_als_payload(
 
             if not project_table:
                 logging.warning(
-                    "Skipping sample %s: unmapped sampleTypeName=%r",
+                    "Skipping sample %s: unmapped projectName=%r",
                     sample.get("sampleNo"),
-                    sample.get("sampleTypeName"),
+                    sample.get("projectName"),
                 )
                 continue
 
